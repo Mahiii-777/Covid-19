@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>COVID-19 India Analytics Dashboard</title>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+
+<style>
+
+/* ==============================
+   GLOBAL
+================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f7fb;
+    color: #1f2937;
+}
+
+
+/* ==============================
+   HEADER
+================================ */
+
+header {
+    background: linear-gradient(
+        135deg,
+        #111827,
+        #2563eb
+    );
+
+    color: white;
+    padding: 30px 6%;
+}
+
+header h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+}
+
+header p {
+    margin: 0;
+    opacity: 0.9;
+}
+
+
+/* ==============================
+   CONTAINER
+================================ */
+
+.container {
+    width: 92%;
+    max-width: 1200px;
+    margin: 30px auto;
+}
+
+
+/* ==============================
+   KPI CARDS
+================================ */
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.kpi {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+
+    box-shadow:
+        0 4px 15px
+        rgba(0,0,0,0.08);
+}
+
+.kpi-title {
+    color: #6b7280;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.kpi-value {
+    font-size: 27px;
+    font-weight: bold;
+    color: #2563eb;
+}
+
+
+/* ==============================
+   FILTER CARD
+================================ */
+
+.filter-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+
+    box-shadow:
+        0 4px 15px
+        rgba(0,0,0,0.08);
+
+    margin-bottom: 25px;
+}
+
+.filters {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.filter {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.filter label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+select {
+    padding: 11px 14px;
+    min-width: 230px;
+
+    border:
+        1px solid #cbd5e1;
+
+    border-radius: 7px;
+    background: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+select:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+
+/* ==============================
+   CHART CARD
+================================ */
+
+.chart-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+
+    box-shadow:
+        0 4px 15px
+        rgba(0,0,0,0.08);
+}
+
+.chart-card h2 {
+    margin-top: 0;
+    margin-bottom: 7px;
+}
+
+.chart-description {
+    color: #6b7280;
+    margin-bottom: 25px;
+    line-height: 1.5;
+}
+
+
+/* ==============================
+   CHART
+================================ */
+
+#chart {
+    width: 100%;
+    overflow-x: auto;
+}
+
+svg {
+    display: block;
+}
+
+
+/* ==============================
+   BLUE BARS
+================================ */
+
+.bar,
+.compare-bar {
+    fill: #2563eb;
+}
+
+.bar:hover,
+.compare-bar:hover {
+    fill: #1d4ed8;
+}
+
+
+/* ==============================
+   TOOLTIP
+================================ */
+
+.tooltip {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+
+    background: #111827;
+    color: white;
+
+    padding: 11px 14px;
+
+    border-radius: 7px;
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    box-shadow:
+        0 5px 20px
+        rgba(0,0,0,0.25);
+
+    z-index: 1000;
+}
+
+
+/* ==============================
+   TOP STATE
+================================ */
+
+.top-state {
+    margin-top: 22px;
+    padding: 15px;
+
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+}
+
+
+/* ==============================
+   FOOTER
+================================ */
+
+footer {
+    text-align: center;
+
+    background: #111827;
+    color: #9ca3af;
+
+    padding: 22px;
+    margin-top: 35px;
+}
+
+
+/* ==============================
+   RESPONSIVE
+================================ */
+
+@media(max-width: 800px) {
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+
+@media(max-width: 550px) {
+
+    header h1 {
+        font-size: 24px;
+    }
+
+    .container {
+        width: 94%;
+    }
+
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .filters {
+        flex-direction: column;
+    }
+
+    select {
+        width: 100%;
+    }
+
+    .chart-card {
+        padding: 15px;
+    }
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- ==============================
+     HEADER
+================================ -->
+
+<header>
+
+    <h1>
+        🦠 COVID-19 India Analytics
+    </h1>
+
+    <p>
+        Interactive analysis of COVID-19
+        cases across Indian states and UTs
+    </p>
+
+</header>
+
+
+
+<div class="container">
+
+
+    <!-- ==============================
+         KPI CARDS
+    =============================== -->
+
+    <div class="kpi-grid">
+
+        <div class="kpi">
+
+            <div class="kpi-title">
+                Total Confirmed Cases
+            </div>
+
+            <div
+                class="kpi-value"
+                id="confirmed">
+                -
+            </div>
+
+        </div>
+
+
+        <div class="kpi">
+
+            <div class="kpi-title">
+                Total Recovered
+            </div>
+
+            <div
+                class="kpi-value"
+                id="recovered">
+                -
+            </div>
+
+        </div>
+
+
+        <div class="kpi">
+
+            <div class="kpi-title">
+                Total Deaths
+            </div>
+
+            <div
+                class="kpi-value"
+                id="deaths">
+                -
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==============================
+         FILTERS
+    =============================== -->
+
+    <div class="filter-card">
+
+        <div class="filters">
+
+
+            <!-- ANALYSIS CATEGORY -->
+
+            <div class="filter">
+
+                <label>
+                    Analysis Category
+                </label>
+
+                <select id="category">
+
+                    <option value="confirmed">
+                        Confirmed Cases
+                    </option>
+
+                    <option value="recovered">
+                        Recovered Cases
+                    </option>
+
+                    <option value="deaths">
+                        Deaths
+                    </option>
+
+                    <option value="compare">
+                        Compare All Metrics
+                    </option>
+
+                </select>
+
+            </div>
+
+
+
+            <!-- STATE FILTER -->
+
+            <div class="filter">
+
+                <label>
+                    State / Region
+                </label>
+
+                <select id="state">
+
+                    <option value="All">
+                        All States / UTs
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==============================
+         CHART
+    =============================== -->
+
+    <div class="chart-card">
+
+        <h2>
+            📊 COVID-19 State Analysis
+        </h2>
+
+        <div class="chart-description">
+
+            Select a category to compare COVID-19
+            statistics across Indian states and UTs.
+
+            Choose <strong>
+                Compare All Metrics
+            </strong>
+            to compare confirmed,
+            recovered and death cases.
+
+        </div>
+
+
+        <div id="chart"></div>
+
+
+        <div class="top-state">
+
+            🏆 Highest:
+
+            <strong id="topState">
+                -
+            </strong>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+
+<!-- ==============================
+     FOOTER
+================================ -->
+
+<footer>
+
+    COVID-19 India Analytics Dashboard |
+    D3.js Visualization
+
+</footer>
+
+
+
+<!-- TOOLTIP -->
+
+<div
+    class="tooltip"
+    id="tooltip">
+</div>
+
+
+
+<script>
+
+
+/* =====================================================
+   COVID-19 INDIA STATE / UT DATA
+===================================================== */
+
+const data = [
+
+    {
+        state: "Andaman and Nicobar Islands",
+        confirmed: 7651,
+        recovered: 7518,
+        deaths: 129
+    },
+
+    {
+        state: "Andhra Pradesh",
+        confirmed: 2066450,
+        recovered: 2047722,
+        deaths: 14373
+    },
+
+    {
+        state: "Arunachal Pradesh",
+        confirmed: 55155,
+        recovered: 54774,
+        deaths: 280
+    },
+
+    {
+        state: "Assam",
+        confirmed: 610645,
+        recovered: 600974,
+        deaths: 5997
+    },
+
+    {
+        state: "Bihar",
+        confirmed: 726098,
+        recovered: 716390,
+        deaths: 9661
+    },
+
+    {
+        state: "Chandigarh",
+        confirmed: 65351,
+        recovered: 64495,
+        deaths: 820
+    },
+
+    {
+        state: "Chhattisgarh",
+        confirmed: 1006052,
+        recovered: 992159,
+        deaths: 13577
+    },
+
+    {
+        state: "Dadra and Nagar Haveli and Daman and Diu",
+        confirmed: 10681,
+        recovered: 10644,
+        deaths: 4
+    },
+
+    {
+        state: "Delhi",
+        confirmed: 1439870,
+        recovered: 1414431,
+        deaths: 25091
+    },
+
+    {
+        state: "Goa",
+        confirmed: 178108,
+        recovered: 174392,
+        deaths: 3364
+    },
+
+    {
+        state: "Gujarat",
+        confirmed: 826577,
+        recovered: 816283,
+        deaths: 10089
+    },
+
+    {
+        state: "Haryana",
+        confirmed: 771252,
+        recovered: 761068,
+        deaths: 10049
+    },
+
+    {
+        state: "Himachal Pradesh",
+        confirmed: 224106,
+        recovered: 218410,
+        deaths: 3738
+    },
+
+    {
+        state: "Jammu and Kashmir",
+        confirmed: 332249,
+        recovered: 326915,
+        deaths: 4432
+    },
+
+    {
+        state: "Jharkhand",
+        confirmed: 348764,
+        recovered: 343518,
+        deaths: 5138
+    },
+
+    {
+        state: "Karnataka",
+        confirmed: 2988333,
+        recovered: 2941578,
+        deaths: 38082
+    },
+
+    {
+        state: "Kerala",
+        confirmed: 4968657,
+        recovered: 4857181,
+        deaths: 31681
+    },
+
+    {
+        state: "Ladakh",
+        confirmed: 20962,
+        recovered: 20687,
+        deaths: 208
+    },
+
+    {
+        state: "Lakshadweep",
+        confirmed: 10365,
+        recovered: 10270,
+        deaths: 51
+    },
+
+    {
+        state: "Madhya Pradesh",
+        confirmed: 792854,
+        recovered: 782215,
+        deaths: 10524
+    },
+
+    {
+        state: "Maharashtra",
+        confirmed: 6611078,
+        recovered: 6450585,
+        deaths: 140216
+    },
+
+    {
+        state: "Manipur",
+        confirmed: 123731,
+        recovered: 121102,
+        deaths: 1921
+    },
+
+    {
+        state: "Meghalaya",
+        confirmed: 83627,
+        recovered: 81746,
+        deaths: 1450
+    },
+
+    {
+        state: "Mizoram",
+        confirmed: 121359,
+        recovered: 114612,
+        deaths: 432
+    },
+
+    {
+        state: "Nagaland",
+        confirmed: 31842,
+        recovered: 29904,
+        deaths: 685
+    },
+
+    {
+        state: "Odisha",
+        confirmed: 1041457,
+        recovered: 1029147,
+        deaths: 8386
+    },
+
+    {
+        state: "Puducherry",
+        confirmed: 128013,
+        recovered: 125726,
+        deaths: 1857
+    },
+
+    {
+        state: "Punjab",
+        confirmed: 602401,
+        recovered: 585591,
+        deaths: 16559
+    },
+
+    {
+        state: "Rajasthan",
+        confirmed: 954429,
+        recovered: 945443,
+        deaths: 8954
+    },
+
+    {
+        state: "Sikkim",
+        confirmed: 31979,
+        recovered: 31063,
+        deaths: 396
+    },
+
+    {
+        state: "Tamil Nadu",
+        confirmed: 2702623,
+        recovered: 2655015,
+        deaths: 36116
+    },
+
+    {
+        state: "Telangana",
+        confirmed: 671463,
+        recovered: 663498,
+        deaths: 3956
+    },
+
+    {
+        state: "Tripura",
+        confirmed: 84468,
+        recovered: 83466,
+        deaths: 813
+    },
+
+    {
+        state: "Uttar Pradesh",
+        confirmed: 1710158,
+        recovered: 1687151,
+        deaths: 22900
+    },
+
+    {
+        state: "Uttarakhand",
+        confirmed: 343896,
+        recovered: 330195,
+        deaths: 7400
+    },
+
+    {
+        state: "West Bengal",
+        confirmed: 1592908,
+        recovered: 1565471,
+        deaths: 19141
+    }
+
+];
+
+
+/* =====================================================
+   ELEMENTS
+===================================================== */
+
+const categorySelect =
+    document.getElementById("category");
+
+const stateSelect =
+    document.getElementById("state");
+
+const tooltip =
+    d3.select("#tooltip");
+
+
+/* =====================================================
+   CREATE STATE OPTIONS AUTOMATICALLY
+===================================================== */
+
+data
+    .sort((a, b) =>
+        a.state.localeCompare(b.state)
+    )
+    .forEach(d => {
+
+        const option =
+            document.createElement("option");
+
+        option.value = d.state;
+        option.textContent = d.state;
+
+        stateSelect.appendChild(option);
+
+    });
+
+
+/* =====================================================
+   FORMAT NUMBER
+===================================================== */
+
+function formatNumber(value) {
+
+    return d3.format(",")(value);
+
+}
+
+
+/* =====================================================
+   UPDATE KPI
+===================================================== */
+
+function updateKPI() {
+
+    const totalConfirmed =
+        d3.sum(
+            data,
+            d => d.confirmed
+        );
+
+    const totalRecovered =
+        d3.sum(
+            data,
+            d => d.recovered
+        );
+
+    const totalDeaths =
+        d3.sum(
+            data,
+            d => d.deaths
+        );
+
+
+    document.getElementById(
+        "confirmed"
+    ).textContent =
+        formatNumber(
+            totalConfirmed
+        );
+
+
+    document.getElementById(
+        "recovered"
+    ).textContent =
+        formatNumber(
+            totalRecovered
+        );
+
+
+    document.getElementById(
+        "deaths"
+    ).textContent =
+        formatNumber(
+            totalDeaths
+        );
+
+}
+
+
+/* =====================================================
+   DRAW CHART
+===================================================== */
+
+function drawChart() {
+
+    d3.select("#chart")
+        .html("");
+
+    const category =
+        categorySelect.value;
+
+    const selectedState =
+        stateSelect.value;
+
+    let chartData =
+        [...data];
+
+
+    /* ==============================
+       STATE FILTER
+    =============================== */
+
+    if (
+        selectedState !== "All"
+    ) {
+
+        chartData =
+            chartData.filter(
+                d =>
+                    d.state ===
+                    selectedState
+            );
+
+    }
+
+
+    /* ==============================
+       COMPARISON CHART
+    =============================== */
+
+    if (
+        category === "compare"
+    ) {
+
+        drawComparisonChart(
+            chartData
+        );
+
+        return;
+
+    }
+
+
+    /* ==============================
+       SORT DATA
+    =============================== */
+
+    chartData.sort(
+        (a, b) =>
+            b[category] -
+            a[category]
+    );
+
+
+    /*
+       Show all states when a
+       specific state is selected.
+       Otherwise show top 15.
+    */
+
+    if (
+        selectedState === "All"
+    ) {
+
+        chartData =
+            chartData.slice(
+                0,
+                15
+            );
+
+    }
+
+
+    const container =
+        document.getElementById(
+            "chart"
+        );
+
+    const width =
+        container.clientWidth;
+
+    const height =
+        Math.max(
+            500,
+            chartData.length * 52
+        );
+
+
+    const margin = {
+
+        top: 25,
+
+        right: 120,
+
+        bottom: 60,
+
+        left: 185
+
+    };
+
+
+    const svg =
+        d3.select("#chart")
+        .append("svg")
+        .attr(
+            "width",
+            width
+        )
+        .attr(
+            "height",
+            height
+        );
+
+
+    /* ==============================
+       X SCALE
+    =============================== */
+
+    const maxValue =
+        d3.max(
+            chartData,
+            d => d[category]
+        ) || 0;
+
+
+    const x =
+        d3.scaleLinear()
+        .domain([
+            0,
+            maxValue
+        ])
+        .nice()
+        .range([
+            margin.left,
+            width -
+            margin.right
+        ]);
+
+
+    /* ==============================
+       Y SCALE
+    =============================== */
+
+    const y =
+        d3.scaleBand()
+        .domain(
+            chartData.map(
+                d => d.state
+            )
+        )
+        .range([
+            margin.top,
+            height -
+            margin.bottom
+        ])
+        .padding(0.25);
+
+
+    /* ==============================
+       X AXIS
+    =============================== */
+
+    svg.append("g")
+        .attr(
+            "transform",
+            `translate(
+                0,
+                ${height -
+                margin.bottom}
+            )`
+        )
+        .call(
+            d3.axisBottom(x)
+            .ticks(6)
+            .tickFormat(
+                d3.format(".2s")
+            )
+        );
+
+
+    /* ==============================
+       Y AXIS
+    =============================== */
+
+    svg.append("g")
+        .attr(
+            "transform",
+            `translate(
+                ${margin.left},
+                0
+            )`
+        )
+        .call(
+            d3.axisLeft(y)
+        );
+
+
+    /* ==============================
+       X AXIS LABEL
+    =============================== */
+
+    const labels = {
+
+        confirmed:
+            "Confirmed Cases",
+
+        recovered:
+            "Recovered Cases",
+
+        deaths:
+            "Deaths"
+
+    };
+
+
+    svg.append("text")
+        .attr(
+            "x",
+            width / 2
+        )
+        .attr(
+            "y",
+            height - 15
+        )
+        .attr(
+            "text-anchor",
+            "middle"
+        )
+        .style(
+            "font-size",
+            "14px"
+        )
+        .style(
+            "font-weight",
+            "bold"
+        )
+        .text(
+            labels[category]
+        );
+
+
+    /* ==============================
+       BLUE BARS
+    =============================== */
+
+    const bars =
+        svg.selectAll(".bar")
+        .data(
+            chartData,
+            d => d.state
+        )
+        .enter()
+        .append("rect")
+        .attr(
+            "class",
+            "bar"
+        )
+        .attr(
+            "x",
+            margin.left
+        )
+        .attr(
+            "y",
+            d => y(d.state)
+        )
+        .attr(
+            "height",
+            y.bandwidth()
+        )
+        .attr(
+            "width",
+            0
+        )
+        .attr(
+            "rx",
+            5
+        );
+
+
+    /* ==============================
+       TOOLTIP
+    =============================== */
+
+    bars
+
+        .on(
+            "mouseover",
+            function(event, d) {
+
+                d3.select(this)
+                    .attr(
+                        "opacity",
+                        0.65
+                    );
+
+                tooltip
+                    .style(
+                        "opacity",
+                        1
+                    )
+                    .html(`
+
+                        <strong>
+                            ${d.state}
+                        </strong>
+
+                        <br>
+
+                        Confirmed:
+                        ${formatNumber(
+                            d.confirmed
+                        )}
+
+                        <br>
+
+                        Recovered:
+                        ${formatNumber(
+                            d.recovered
+                        )}
+
+                        <br>
+
+                        Deaths:
+                        ${formatNumber(
+                            d.deaths
+                        )}
+
+                    `);
+
+            }
+        )
+
+
+        .on(
+            "mousemove",
+            function(event) {
+
+                tooltip
+                    .style(
+                        "left",
+                        event.pageX +
+                        15 +
+                        "px"
+                    )
+                    .style(
+                        "top",
+                        event.pageY -
+                        50 +
+                        "px"
+                    );
+
+            }
+        )
+
+
+        .on(
+            "mouseout",
+            function() {
+
+                d3.select(this)
+                    .attr(
+                        "opacity",
+                        1
+                    );
+
+                tooltip
+                    .style(
+                        "opacity",
+                        0
+                    );
+
+            }
+        );
+
+
+    /* ==============================
+       BAR ANIMATION
+    =============================== */
+
+    bars
+        .transition()
+        .duration(800)
+        .ease(
+            d3.easeCubicOut
+        )
+        .attr(
+            "width",
+            d =>
+                x(d[category]) -
+                margin.left
+        );
+
+
+    /* ==============================
+       VALUE LABELS
+    =============================== */
+
+    svg.selectAll(".value")
+        .data(chartData)
+        .enter()
+        .append("text")
+        .attr(
+            "class",
+            "value"
+        )
+        .attr(
+            "x",
+            d =>
+                x(d[category]) + 8
+        )
+        .attr(
+            "y",
+            d =>
+                y(d.state) +
+                y.bandwidth() / 2
+        )
+        .attr(
+            "dy",
+            "0.35em"
+        )
+        .style(
+            "font-weight",
+            "bold"
+        )
+        .style(
+            "font-size",
+            "12px"
+        )
+        .text(
+            d =>
+                formatNumber(
+                    d[category]
+                )
+        );
+
+
+    /* ==============================
+       HIGHEST STATE
+    =============================== */
+
+    if (
+        chartData.length > 0
+    ) {
+
+        const highest =
+            chartData[0];
+
+        document.getElementById(
+            "topState"
+        ).textContent =
+            `${highest.state} — ${
+                formatNumber(
+                    highest[category]
+                )
+            }`;
+
+    }
+
+}
+
+
+/* =====================================================
+   COMPARISON CHART
+===================================================== */
+
+function drawComparisonChart(
+    chartData
+) {
+
+    const container =
+        document.getElementById(
+            "chart"
+        );
+
+    const width =
+        container.clientWidth;
+
+    const height =
+        Math.max(
+            550,
+            chartData.length * 75
+        );
+
+
+    const margin = {
+
+        top: 55,
+
+        right: 120,
+
+        bottom: 60,
+
+        left: 185
+
+    };
+
+
+    const metrics = [
+
+        {
+            key: "confirmed",
+            name: "Confirmed"
+        },
+
+        {
+            key: "recovered",
+            name: "Recovered"
+        },
+
+        {
+            key: "deaths",
+            name: "Deaths"
+        }
+
+    ];
+
+
+    /* ==============================
+       SORT
+    =============================== */
+
+    chartData.sort(
+        (a, b) =>
+            b.confirmed -
+            a.confirmed
+    );
+
+
+    /*
+       Keep comparison chart readable
+       when all states are selected.
+    */
+
+    if (
+        stateSelect.value === "All"
+    ) {
+
+        chartData =
+            chartData.slice(
+                0,
+                15
+            );
+
+    }
+
+
+    /* ==============================
+       SVG
+    =============================== */
+
+    const svg =
+        d3.select("#chart")
+        .append("svg")
+        .attr(
+            "width",
+            width
+        )
+        .attr(
+            "height",
+            height
+        );
+
+
+    /* ==============================
+       X SCALE
+    =============================== */
+
+    const maxValue =
+        d3.max(
+            chartData,
+            d =>
+                Math.max(
+                    d.confirmed,
+                    d.recovered,
+                    d.deaths
+                )
+        ) || 0;
+
+
+    const x =
+        d3.scaleLinear()
+        .domain([
+            0,
+            maxValue
+        ])
+        .nice()
+        .range([
+            margin.left,
+            width -
+            margin.right
+        ]);
+
+
+    /* ==============================
+       Y SCALE
+    =============================== */
+
+    const y =
+        d3.scaleBand()
+        .domain(
+            chartData.map(
+                d => d.state
+            )
+        )
+        .range([
+            margin.top,
+            height -
+            margin.bottom
+        ])
+        .padding(0.25);
+
+
+    /* ==============================
+       METRIC SCALE
+    =============================== */
+
+    const metricScale =
+        d3.scaleBand()
+        .domain(
+            metrics.map(
+                d => d.key
+            )
+        )
+        .range([
+            0,
+            y.bandwidth()
+        ])
+        .padding(0.15);
+
+
+    /* ==============================
+       X AXIS
+    =============================== */
+
+    svg.append("g")
+        .attr(
+            "transform",
+            `translate(
+                0,
+                ${height -
+                margin.bottom}
+            )`
+        )
+        .call(
+            d3.axisBottom(x)
+            .ticks(6)
+            .tickFormat(
+                d3.format(".2s")
+            )
+        );
+
+
+    /* ==============================
+       Y AXIS
+    =============================== */
+
+    svg.append("g")
+        .attr(
+            "transform",
+            `translate(
+                ${margin.left},
+                0
+            )`
+        )
+        .call(
+            d3.axisLeft(y)
+        );
+
+
+    /* ==============================
+       STATE GROUP
+    =============================== */
+
+    const groups =
+        svg.selectAll(
+            ".state-group"
+        )
+        .data(chartData)
+        .enter()
+        .append("g")
+        .attr(
+            "class",
+            "state-group"
+        )
+        .attr(
+            "transform",
+            d =>
+                `translate(
+                    0,
+                    ${y(d.state)}
+                )`
+        );
+
+
+    /* ==============================
+       BARS
+    =============================== */
+
+    groups.selectAll(
+        ".compare-bar"
+    )
+
+    .data(
+        d =>
+            metrics.map(
+                metric => ({
+
+                    state:
+                        d.state,
+
+                    key:
+                        metric.key,
+
+                    name:
+                        metric.name,
+
+                    value:
+                        d[
+                            metric.key
+                        ]
+
+                })
+            )
+    )
+
+    .enter()
+
+    .append("rect")
+
+    .attr(
+        "class",
+        "compare-bar"
+    )
+
+    .attr(
+        "x",
+        margin.left
+    )
+
+    .attr(
+        "y",
+        d =>
+            metricScale(
+                d.key
+            )
+    )
+
+    .attr(
+        "height",
+        metricScale.bandwidth()
+    )
+
+    .attr(
+        "width",
+        0
+    )
+
+    .attr(
+        "rx",
+        4
+    )
+
+
+    /* ==============================
+       TOOLTIP
+    =============================== */
+
+    .on(
+        "mouseover",
+        function(event, d) {
+
+            d3.select(this)
+                .attr(
+                    "opacity",
+                    0.65
+                );
+
+            tooltip
+                .style(
+                    "opacity",
+                    1
+                )
+                .html(`
+
+                    <strong>
+                        ${d.state}
+                    </strong>
+
+                    <br>
+
+                    ${d.name}:
+                    ${formatNumber(
+                        d.value
+                    )}
+
+                `);
+
+        }
+    )
+
+
+    .on(
+        "mousemove",
+        function(event) {
+
+            tooltip
+                .style(
+                    "left",
+                    event.pageX +
+                    15 +
+                    "px"
+                )
+                .style(
+                    "top",
+                    event.pageY -
+                    50 +
+                    "px"
+                );
+
+        }
+    )
+
+
+    .on(
+        "mouseout",
+        function() {
+
+            d3.select(this)
+                .attr(
+                    "opacity",
+                    1
+                );
+
+            tooltip
+                .style(
+                    "opacity",
+                    0
+                );
+
+        }
+    )
+
+
+    /* ==============================
+       ANIMATION
+    =============================== */
+
+    .transition()
+    .duration(800)
+    .ease(
+        d3.easeCubicOut
+    )
+    .attr(
+        "width",
+        d =>
+            x(d.value) -
+            margin.left
+    );
+
+
+    /* ==============================
+       VALUE LABELS
+    =============================== */
+
+    groups.selectAll(
+        ".compare-value"
+    )
+
+    .data(
+        d =>
+            metrics.map(
+                metric => ({
+
+                    state:
+                        d.state,
+
+                    key:
+                        metric.key,
+
+                    value:
+                        d[
+                            metric.key
+                        ]
+
+                })
+            )
+    )
+
+    .enter()
+
+    .append("text")
+
+    .attr(
+        "class",
+        "compare-value"
+    )
+
+    .attr(
+        "x",
+        d =>
+            x(d.value) + 7
+    )
+
+    .attr(
+        "y",
+        d =>
+            metricScale(
+                d.key
+            ) +
+            metricScale.bandwidth()
+            / 2
+    )
+
+    .attr(
+        "dy",
+        "0.35em"
+    )
+
+    .style(
+        "font-size",
+        "10px"
+    )
+
+    .style(
+        "font-weight",
+        "bold"
+    )
+
+    .text(
+        d =>
+            formatNumber(
+                d.value
+            )
+    );
+
+
+    /* ==============================
+       LEGEND
+    =============================== */
+
+    const legend =
+        svg.append("g")
+        .attr(
+            "transform",
+            `translate(
+                ${margin.left},
+                20
+            )`
+        );
+
+
+    metrics.forEach(
+        (metric, i) => {
+
+            const item =
+                legend
+                .append("g")
+                .attr(
+                    "transform",
+                    `translate(
+                        ${i * 140},
+                        0
+                    )`
+                );
+
+
+            item.append("rect")
+                .attr(
+                    "width",
+                    14
+                )
+                .attr(
+                    "height",
+                    14
+                )
+                .attr(
+                    "fill",
+                    "#2563eb"
+                );
+
+
+            item.append("text")
+                .attr(
+                    "x",
+                    20
+                )
+                .attr(
+                    "y",
+                    12
+                )
+                .style(
+                    "font-size",
+                    "12px"
+                )
+                .text(
+                    metric.name
+                );
+
+        }
+    );
+
+
+    /* ==============================
+       X LABEL
+    =============================== */
+
+    svg.append("text")
+        .attr(
+            "x",
+            width / 2
+        )
+        .attr(
+            "y",
+            height - 15
+        )
+        .attr(
+            "text-anchor",
+            "middle"
+        )
+        .style(
+            "font-size",
+            "14px"
+        )
+        .style(
+            "font-weight",
+            "bold"
+        )
+        .text(
+            "COVID-19 Cases"
+        );
+
+
+    /* ==============================
+       HIGHEST STATE
+    =============================== */
+
+    if (
+        chartData.length > 0
+    ) {
+
+        const highest =
+            chartData[0];
+
+        document.getElementById(
+            "topState"
+        ).textContent =
+            `${highest.state} — ${
+                formatNumber(
+                    highest.confirmed
+                )
+            } Confirmed`;
+
+    }
+
+}
+
+
+/* =====================================================
+   EVENTS
+===================================================== */
+
+categorySelect.addEventListener(
+    "change",
+    drawChart
+);
+
+stateSelect.addEventListener(
+    "change",
+    drawChart
+);
+
+
+/* =====================================================
+   INITIAL LOAD
+===================================================== */
+
+updateKPI();
+
+drawChart();
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+window.addEventListener(
+    "resize",
+    drawChart
+);
+
+</script>
+
+</body>
+
+</html>
